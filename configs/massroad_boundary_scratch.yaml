@@ -1,0 +1,87 @@
+resume_from_checkpoint: null
+eval_only: False
+
+mode: semantic
+db: massroad
+valmode: seg
+valstep: 25
+valsample: euler
+
+pa:
+  k: 2
+  s: 255
+
+pert:
+  t: u
+  co: 0.1
+  mode: none
+
+cfg:
+  cond_prob: 0
+  guide: 1
+  image_guide: 1
+  text: null
+  continus: true
+  sampler: ddpm
+
+env:
+  output_dir: work_dirs/semflow_massroad_boundary_scratch
+  logging_dir: log
+  report_to: tensorboard
+  gradient_accumulation_steps: 1
+  seed: 123
+  mixed_precision: "no"
+  deepspeed: False
+  allow_tf32: True
+  scale_lr: 1.0e-5
+  use_xformers: False
+  ema: False
+  max_train_steps: 22140
+  checkpointing_steps: 4428
+  max_grad_norm: 1.0
+  size: 512
+  val_iter: 0
+  splsave: false
+  quickval:
+    lossmask: false
+    vis: true
+
+train:
+  batch_size: 1
+  num_workers: 4
+  find_unused_parameters: False
+  gradient_checkpointing: False
+
+eval:
+  mask_th: 0.5
+  count_th: 512
+  overlap_th: 0.5
+  batch_size: 1
+  num_workers: 4
+
+optim:
+  name: adamw
+  lr: 1.0e-5
+  beta1: 0.9
+  beta2: 0.999
+  weight_decay: 0.01
+  epsilon: 1.0e-08
+
+lr_scheduler:
+  name: constant_with_warmup
+  final_lr: 1.0e-5
+  warmup_steps: 10
+
+transformation:
+  flip: True
+  crop: null
+
+ds_base:
+  ignore_label: 255
+
+boundary_loss:
+  enabled: true
+  lambda_dice: 0.5
+  lambda_skel: 0.2
+  lambda_entropy: 0.01
+  skel_iter: 10

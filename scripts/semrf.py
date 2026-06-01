@@ -25,6 +25,8 @@ from module.data.load_dataset import pr_val_dataloader, pr_train_dataloader
 from module.pipe.val import valrf
 from module.data.hook import resume_state, save_normal
 from module.data.prepare_text import sd_null_condition
+from losses.boundary_losses import boundary_aux_loss
+import torch.nn.functional as F
 
 logger = get_logger(__name__)
 
@@ -195,7 +197,35 @@ def main(args):
                 target = latents - z0
 
                 loss = F.mse_loss(model_pred.float(), target.float(), reduction="mean")
+                if hasattr(args, "boundary_loss") and args.boundary_loss.enabled:
+                    # SemFlow interpolation:
+                    # perturb_latent = t * latents + (1 - t) * z0
+                    # model_pred predicts target velocity: latents - z0
+                    # Therefore predicted clean mask latent is:
+                    # pred_mask_latents = perturb_latent + (1 - t) * model_pred
 
+                    pred_mask_latents = perturb_latent + (1.0 - t) * model_pred
+
+                    pred_mask_rgb = vae.decode(pred_mask_latents / vae.scaling_factor).sample
+                    pred_mask_01 = (pred_mask_rgb * 0.5 + 0.5).clamp(0, 1)
+                    pred_prob = pred_mask_01.mean(dim=1, keepdim=True)
+
+                    with torch.no_grad():
+                        gt_mask_rgb = vae.decode(latents / vae.scaling_factor).sample
+                        gt_mask_01 = (gt_mask_rgb * 0.5 + 0.5).clamp(0, 1)
+                        gt_mask = gt_mask_01.mean(dim=1, keepdim=True)
+                        gt_mask = (gt_mask > 0.5).float()
+
+                    aux_loss, aux_stats = boundary_aux_loss(
+                        pred_prob=pred_prob,
+                        gt_mask=gt_mask,
+                        lambda_dice=args.boundary_loss.lambda_dice,
+                        lambda_skel=args.boundary_loss.lambda_skel,
+                        lambda_entropy=args.boundary_loss.lambda_entropy,
+                        skel_iter=args.boundary_loss.skel_iter,
+                    )
+
+                    loss = loss + aux_loss
                 avg_loss = accelerator.gather(loss.repeat(args.train.batch_size)).mean()
                 train_loss += avg_loss.item() / args.env.gradient_accumulation_steps
 

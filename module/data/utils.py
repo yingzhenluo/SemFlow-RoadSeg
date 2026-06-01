@@ -73,7 +73,14 @@ def get_dataset(
             transform=transform,
             args_palette=args_palette
         )
-
+    elif db_name == "massroad":
+        from .massroad import MassRoad
+        dataset = MassRoad(
+            data_root="dataset/massroad",
+            split=split,
+            transform=transform,
+            args_palette=args_palette,
+        )
     else:
         raise NotImplementedError()
 

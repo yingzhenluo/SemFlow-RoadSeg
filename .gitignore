@@ -1,0 +1,41 @@
+
+# Local data / pretrained weights
+/dataset/
+/data/
+/pretrain/
+
+# Training outputs / checkpoints
+/work_dirs/
+/best_models/
+/outputs/
+/results/
+/logs/
+/wandb/
+
+# Model files
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+optimizer.bin
+scheduler.bin
+sampler.bin
+sampler_*.bin
+random_states_*.pkl
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Backup files
+*.bak
+*.bak_*
+scripts/semrf.py.bak_boundary
+
+# System
+.DS_Store
+
+# Vim swap files
+*.swp
+*.swo
